@@ -338,6 +338,7 @@ function BatchPage({ onComplete }: { onComplete: () => Promise<void> }) {
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [translate, setTranslate] = useState(false)
   const loadCsv = async (file?: File) => {
     setRows([]); setResults([]); setStatus(''); setError('')
     if (!file) return
@@ -354,7 +355,7 @@ function BatchPage({ onComplete }: { onComplete: () => Promise<void> }) {
   }
   const submit = async () => {
     setBusy(true); setError(''); setResults([])
-    try { const out = await analyzeBatch({ rows, text_column: textColumn, id_column: idColumn || undefined, product_column: productColumn || undefined }); setResults(out.results); setStatus(`${out.processed} analyzed · ${out.invalid} need review`); await onComplete() }
+    try { const out = await analyzeBatch({ rows, text_column: textColumn, id_column: idColumn || undefined, product_column: productColumn || undefined, translate }); setResults(out.results); setStatus(`${out.processed} analyzed · ${out.invalid} need review`); await onComplete() }
     catch (err) { setError(err instanceof Error ? err.message : 'Batch analysis failed.') }
     finally { setBusy(false) }
   }
@@ -364,11 +365,12 @@ function BatchPage({ onComplete }: { onComplete: () => Promise<void> }) {
     <section className="panel upload-panel"><PanelHeading title="Upload feedback CSV" subtitle="Files are processed locally by your project backend." />
       <label className="dropzone"><input type="file" accept=".csv,text/csv" onChange={(e) => void loadCsv(e.target.files?.[0])} /><div className="drop-icon"><Upload size={22} /></div><strong>Choose a CSV file</strong><span>or drag it here · maximum 5 MB and 1,000 rows</span><small>Expected text column: feedback_text</small></label>
       {!!rows.length && <><div className="field-grid mapping-grid"><label className="field-label">Feedback text column<select value={textColumn} onChange={(e) => setTextColumn(e.target.value)}>{columns.map((c) => <option key={c}>{c}</option>)}</select></label><label className="field-label">Feedback ID column<select value={idColumn} onChange={(e) => setIdColumn(e.target.value)}><option value="">None</option>{columns.map((c) => <option key={c}>{c}</option>)}</select></label><label className="field-label">Product column<select value={productColumn} onChange={(e) => setProductColumn(e.target.value)}><option value="">None</option>{columns.map((c) => <option key={c}>{c}</option>)}</select></label></div>
+        <label className="check-option"><input type="checkbox" checked={translate} onChange={(e) => setTranslate(e.target.checked)} /><span><strong>Translate non-English feedback before sentiment analysis</strong><small>Use English translation for languages without a direct review sentiment model. First use downloads model weights; translation works only for supported languages.</small></span></label>
         <div className="upload-summary"><span><Check size={15} />{rows.length} rows ready</span><button className="primary-button" disabled={busy || !textColumn} onClick={() => void submit()}>{busy ? <LoaderCircle className="spin" size={16} /> : <WandSparkles size={16} />}{busy ? 'Analyzing rows…' : 'Analyze CSV'}</button></div>
       </>}
       {error && <div className="inline-error"><AlertCircle size={16} />{error}</div>}
     </section>
-    {status && <section className="panel result-batch"><div className="batch-result-head"><div><h2>Batch complete</h2><p>{status}</p></div><button className="secondary-button" onClick={download}><ArrowDownToLine size={15} /> Download results</button></div><div className="table-scroll"><table><thead><tr><th>ROW</th><th>FEEDBACK</th><th>LANGUAGE</th><th>SENTIMENT</th><th>STATUS</th></tr></thead><tbody>{results.slice(0, 50).map((r, i) => <tr key={i}><td>{r.row}</td><td className="feedback-cell">{r.feedback_text || r.error}</td><td>{r.language?.toUpperCase() || '—'}</td><td>{r.sentiment ? <SentimentPill value={r.sentiment} /> : '—'}</td><td>{r.status}</td></tr>)}</tbody></table></div></section>}
+    {status && <section className="panel result-batch"><div className="batch-result-head"><div><h2>Batch complete</h2><p>{status}</p></div><button className="secondary-button" onClick={download}><ArrowDownToLine size={15} /> Download results</button></div><div className="table-scroll"><table><thead><tr><th>ROW</th><th>FEEDBACK</th><th>LANGUAGE</th><th>SENTIMENT</th><th>ENGLISH TRANSLATION</th><th>STATUS</th></tr></thead><tbody>{results.slice(0, 50).map((r, i) => <tr key={i}><td>{r.row}</td><td className="feedback-cell">{r.feedback_text || r.error}</td><td>{r.language?.toUpperCase() || '—'}</td><td>{r.sentiment ? <><SentimentPill value={r.sentiment} />{r.sentiment_note && <small className="disclaimer">{r.sentiment_note}</small>}</> : '—'}</td><td className="feedback-cell">{r.translation || '—'}</td><td>{r.status}</td></tr>)}</tbody></table></div></section>}
   </>
 }
 

@@ -52,6 +52,7 @@ class BatchRequest(BaseModel):
     text_column: str = Field(min_length=1, max_length=200)
     id_column: str | None = None
     product_column: str | None = None
+    translate: bool = False
 
 
 def _filtered_records(start_date: date | None = None, end_date: date | None = None,
@@ -158,7 +159,8 @@ def batch(request: BatchRequest) -> dict[str, Any]:
             results.append({"row": index, "status": "error", "error": "Feedback text is empty."})
             continue
         try:
-            result = analyze_feedback(text, product=product, source_id=feedback_id)
+            result = analyze_feedback(text, product=product, source_id=feedback_id,
+                                      enable_translation=request.translate)
             result["record_id"] = save(result)
             results.append({"row": index, "status": "analyzed", **_public_record({
                 "id": result["record_id"], "source_id": feedback_id, "feedback_text": text,
@@ -167,7 +169,8 @@ def batch(request: BatchRequest) -> dict[str, Any]:
                 "sentiment_confidence": result["sentiment"].get("confidence"),
                 "created_at": date.today().isoformat(), "keywords": result.get("keywords", []),
                 "aspects": result.get("aspects", []),
-            })})
+            }), "translation": result.get("translation", {}).get("text"),
+                "sentiment_note": result.get("sentiment", {}).get("note")})
         except (ValueError, RuntimeError, TypeError) as exc:
             results.append({"row": index, "status": "error", "error": str(exc),
                             "feedback_id": feedback_id, "feedback_text": text[:600]})

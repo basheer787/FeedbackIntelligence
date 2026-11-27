@@ -61,7 +61,7 @@ export const analyzeOne = (payload: {
 }) => api<any>('/analyze', { method: 'POST', body: JSON.stringify(payload) })
 
 export const analyzeBatch = (payload: {
-  rows: Record<string, unknown>[]; text_column: string; id_column?: string; product_column?: string
+  rows: Record<string, unknown>[]; text_column: string; id_column?: string; product_column?: string; translate: boolean
 }) => api<{ processed: number; invalid: number; results: Record<string, any>[] }>('/batch', {
   method: 'POST', body: JSON.stringify(payload),
 })
