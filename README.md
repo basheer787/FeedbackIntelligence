@@ -209,7 +209,7 @@ The repository contains:
 - `data/sample_multilingual_language_detection.csv` — sample messages for checking language estimates.
 - `data/sample_multilingual_sentiment.csv` — sample messages with expected labels and coverage notes. Languages outside the sentiment benchmark may correctly show sentiment as unavailable unless translation is installed, enabled, and supported.
 
-In the React app, open **Batch analysis**, upload a CSV under 5 MB, and choose the feedback-text column. The app supports up to 1,000 rows per upload.
+In the React app, open **Batch analysis**, upload a CSV under 5 MB, and choose the feedback-text column. The app supports up to 1,000 rows per upload. Enable **Translate non-English feedback before sentiment analysis** to request English translation for languages without a direct sentiment model; the result table and downloaded CSV include the translation and any sentiment limitation note. Translation still requires the optional model packages and a supported source language.
 
 ## Deploy
 
